@@ -1,0 +1,15 @@
+type,metric,count
+total,journal_entries,8477
+category,accepted_key,2
+category,accepted_password,0
+category,rejected_key,0
+category,rejected_password,0
+category,other_failed,0
+category,invalid_user_message,1905
+category,pam_failure,0
+category,connection_closed,5845
+category,other_sshd,725
+category,other_unit_entries,0
+category,unreadable_message,0
+diagnostic,accepted_after_rejected_key_120s,0
+diagnostic,unpaired_format,0

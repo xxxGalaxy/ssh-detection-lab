@@ -1,0 +1,17 @@
+metric,value
+log_files,5
+first_log_utc,2026-11-15T08:00:06.863000+00:00
+last_log_utc,2026-12-18T05:52:25.580000+00:00
+start_unbracketed_seconds,0.0
+end_unbracketed_seconds,573.42
+log_span_covers_both_edges,0
+found,1933
+ban,238
+unban,239
+restore_ban,0
+reban,0
+action_errors,0
+unparsed_ban_address,0
+unique_ban_addresses,131
+addresses_with_multiple_bans,77
+additional_ban_records,107
