@@ -1,6 +1,6 @@
 # SSH detection lab
 
-**Would counting every rejected public key cause Fail2ban to flag a client that eventually authenticates?** In a controlled replay, three sessions from one source each offered a rejected key and then an accepted one. Only the broader filter at a three-failure threshold produced a candidate ban. The host's seven-day journal summary contained no rejected-key messages, so the replay cannot establish a live false positive.
+**Can a client that eventually authenticates trigger a Fail2ban ticket?** Yes, in a controlled replay. We supplied three synthetic sessions from one address, each with a logged key rejection followed by a success. Only the broader filter at the lower threshold produced a ticket. Whether a production SSH server would log those rejections is a separate question. No live false positive was established.
 
 **Operational decision · 18 December 2026** — Keep the current jail unchanged. Check which failures the running filter counts and how much the server logs before broadening the rule.
 
@@ -11,13 +11,31 @@
 
 The replay continues through the final success even after a ticket is generated. It never enforces a ban. See the [protocol](offline.md) and [full test matrix](results.csv).
 
+## Review and replication · 18 December 2026
+
+The owner used Claude Code to review the [original study](https://github.com/xxxGalaxy/ssh-detection-lab/tree/004ae77629b9054d1dad1e18d3343b17767019f3). The [review](INDEPENDENT-REVIEW.md) records 18 observations and recommendations about measurement and interpretation. Its severity labels describe the potential impact on conclusions. The review used synthetic inputs and published aggregates. It had no access to the server.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Original checks and new review tests | 5 + 35 passed on macOS and Linux | [Mac report](TEST-REPORT.md) · [Linux replication](REPLICATION.md) |
+| Packaged Fail2ban replay | 44 checks passed on Linux, output identical to the stored CSV | [Method](offline.md) · [Results](results.csv) |
+
+**15 tests record known limitations.** A passing `*_LIMITATION` test reproduces the current behavior. For example, the same record in a plain rotation and its gzip copy can appear to be a repeat ban. The field data cannot establish whether that happened. The [review files](https://github.com/xxxGalaxy/ssh-detection-lab/commit/11140915c39d1632c9adf3e5a470a39600f45e82) preserve the original findings. [Replication notes](REPLICATION.md#how-to-interpret-the-review) qualify several inferences. The collectors, field counts and policy remain unchanged.
+
 ## Verify locally
 
-Run `python3 -I verify.py` from the repository root with Python 3.11 or 3.12. This checks the published arithmetic, the saved comparison matrix and synthetic collector examples. It needs no server access. To exercise the packaged Fail2ban code itself, follow the [replay instructions](offline.md#reproduction). On Linux, `sha256sum -c SHA256SUMS` checks the release files for accidental changes.
+From the repository root on Linux with Python 3.12 and system time zone data, run the following checks. On macOS use `shasum -a 256 -c SHA256SUMS` for the manifest.
+
+```sh
+sha256sum -c SHA256SUMS
+python3 -I tests/run_review_report.py > /tmp/ssh-review-rerun.md
+```
+
+The report runner includes `verify.py` and the 35 review tests. It reads synthetic fixtures and published data, and needs no server access. Run the [Debian replay](offline.md#reproduction) separately. Keep generated output separate from the original Mac report.
 
 ## Field observations
 
-The server owner ran [the collector](ssh-journal-summary.py) on their own Debian host. The summary covered 2026-12-11 06:01:59 through 2026-12-18 06:01:59 UTC. The [aggregate counts](observations.csv) were transcribed from the supplied terminal output. All 8,477 entries reconcile across the mutually exclusive categories. Diagnostic counters are excluded from that sum.
+The server owner ran [the collector](ssh-journal-summary.py) on their own Debian host. The query requested 2026-12-11 06:01:59 through 2026-12-18 06:01:59 UTC. The [aggregate counts](observations.csv) were transcribed from the supplied terminal output. The classifier assigns each of the 8,477 returned entries to one category. This arithmetic check excludes diagnostic counters and cannot detect gaps or duplicate inputs. Journal retention across the requested interval was not verified.
 
 | Journal category | Entries |
 |---|---:|
@@ -46,7 +64,7 @@ The owner ran the [initial counter](fail2ban-window.py) and a [follow-up coverag
 
 **How to read the repeat counts.** Exactly 54 addresses appeared once (131 − 77). The remaining 77 account for 184 Ban records (238 − 54). Counting just the records after each address's first gives 107 (184 − 77). The collector normalizes address representations but does not remove overlapping lines across rotated files. These counts describe records. Shared addresses and address changes prevent an inference about individual people.
 
-**Time coverage.** Across all jails, the first parseable timestamp was 2026-11-15 08:00:06.863 UTC and the last was 2026-12-18 05:52:25.580 UTC. This brackets the start and falls **573.42 seconds** short of the requested end. The final 9 minutes and 33.42 seconds could reflect a quiet interval, missing records or clock interpretation. Even a fully bracketed interval would not establish continuity. No extrapolation was applied.
+**Time coverage.** Across all jails, the first parseable timestamp was 2026-11-15 08:00:06.863 UTC and the last was 2026-12-18 05:52:25.580 UTC. This brackets the start and falls **573.42 seconds** short of the requested end. The run time was not recorded. The 9 minutes and 33.42 seconds measure only the distance to the requested endpoint. A quiet interval, missing records and clock interpretation remain possible explanations. Even a fully bracketed interval would not establish continuity. No extrapolation was applied.
 
 Unban events can refer to bans that predate the window. No per-address pairing was available. The zero action-error counter covers a specific message pattern only. No packet-level enforcement was tested.
 
@@ -62,6 +80,6 @@ Privately verify the two accepted logins against the owner's access history. Che
 
 Run the offline checks as described in offline.md. On an authorized host, running `python3 -I ssh-journal-summary.py` with journal read access summarizes a new rolling week. Repeating that command later changes the time interval. Both Fail2ban scripts retain the original fixed UTC bounds. Align both windows before making any new comparison. Historical inputs are excluded. No real addresses, account names or key fingerprints are included. Addresses in the synthetic fixtures are reserved for documentation.
 
-The project owner supplied host configuration observations and executed the field measurement. OpenAI Codex assisted with code and documentation, ran the synthetic comparisons and prepared this analysis. No independent field audit was performed.
+The project owner supplied host configuration observations and executed the field measurement. OpenAI Codex assisted with code and documentation, ran the synthetic comparisons and prepared this analysis. Claude Code produced the follow-up review, its tests and the Mac report. Codex reran the tests and packaged replay on Linux. No independent field audit was performed.
 
 [Debian jail settings](https://manpages.debian.org/bookworm/fail2ban/jail.conf.5.en.html) · [OpenSSH logging](https://manpages.debian.org/bookworm/openssh-server/sshd_config.5.en.html) · [Journal fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html)
